@@ -117,7 +117,7 @@ export function analyzeStatement(input, options = {}) {
   const source = String(input ?? "");
   if (source.length > 250_000) throw new Error("Statement text is too large. Limit it to 250,000 characters.");
   const dateOrder = ["DMY", "MDY", "YMD"].includes(options.dateOrder) ? options.dateOrder : "DMY";
-  const lines = source.replace(/\r/g, "").split("\n").map(s => s.replace(/\u00a0/g, " ").trim()).filter(Boolean);
+  const lines = source.replace(/\r/g, "").split("\n").map(s => s.replace(/\u00a0/g, " ").replace(/^ +| +$/g, "")).filter(Boolean);
   const transactions = [];
   const notes = [];
 
