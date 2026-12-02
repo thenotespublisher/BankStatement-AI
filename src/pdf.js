@@ -54,7 +54,7 @@ export async function extractPdfText(file) {
   const task = pdfjsLib.getDocument({ data: bytes, useSystemFonts: true });
   const pdf = await task.promise;
   if (pdf.numPages > 250) {
-    await pdf.destroy();
+    await task.destroy();
     throw new Error("This PDF has more than 250 pages. Split it into smaller statements and try again.");
   }
 
@@ -71,7 +71,7 @@ export async function extractPdfText(file) {
       page.cleanup();
     }
   } finally {
-    await pdf.destroy();
+    await task.destroy();
   }
 
   if (characterCount < 25) {
