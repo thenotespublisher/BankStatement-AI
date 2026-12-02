@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzeStatement, parseAmount, parseStatementDate, transactionsToCsv } from "../src/analysis.js";
+import { handleMcpRequest } from "../src/mcp.js";
 
 test("parses common international number formats", () => {
   assert.equal(parseAmount("1,234.56"), 1234.56);
@@ -45,9 +46,87 @@ test("marks duplicate-looking transactions", () => {
 test("CSV escapes formulas and quotes", () => {
   const csv = transactionsToCsv([{ date: "2026-01-01", description: "=HYPERLINK(\"https://example.com\")", amount: -1, flags: [] }]);
   assert.match(csv, /'=HYPERLINK/);
-  assert.match(csv, /""https://example\.com""/);
+  assert.match(csv, /""https:\/\/example\.com""/);
 });
 
 test("rejects oversized source text", () => {
   assert.throws(() => analyzeStatement("x".repeat(250001)), /too large/i);
+});
+
+function modernRequest(method, params = {}, id = "test-1", headers = {}) {
+  return new Request("https://bankstatement-ai.example.workers.dev/mcp", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": method,
+      ...headers
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+          "io.modelcontextprotocol/clientInfo": { name: "BankStatement AI tests", version: "1.0.0" }
+        }
+      }
+    })
+  });
+}
+
+test("implements current stateless MCP server discovery", async () => {
+  const response = await handleMcpRequest(modernRequest("server/discover"));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.result.resultType, "complete");
+  assert.ok(body.result.supportedVersions.includes("2026-07-28"));
+  assert.equal(body.result._meta["io.modelcontextprotocol/serverInfo"].name, "bankstatement-ai");
+});
+
+test("lists tools with current MCP cache metadata", async () => {
+  const response = await handleMcpRequest(modernRequest("tools/list"));
+  const body = await response.json();
+  assert.equal(body.result.resultType, "complete");
+  assert.equal(body.result.cacheScope, "public");
+  assert.deepEqual(body.result.tools.map(tool => tool.name), ["analyze_statement_text", "export_transactions_csv"]);
+});
+
+test("calls the analyzer with current MCP headers and metadata", async () => {
+  const response = await handleMcpRequest(modernRequest("tools/call", {
+    name: "analyze_statement_text",
+    arguments: { text: "01/12/2026 Coffee 12.50", dateOrder: "DMY" }
+  }, "call-1", { "Mcp-Name": "analyze_statement_text" }));
+  const body = await response.json();
+  assert.equal(body.result.resultType, "complete");
+  const result = JSON.parse(body.result.content[0].text);
+  assert.equal(result.transactionCount, 1);
+});
+
+test("rejects an MCP header/body method mismatch", async () => {
+  const request = modernRequest("tools/list", {}, "bad-1", { "Mcp-Method": "tools/call" });
+  const response = await handleMcpRequest(request);
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(body.error.code, -32020);
+});
+
+test("retains the legacy initialize handshake", async () => {
+  const request = new Request("https://bankstatement-ai.example.workers.dev/mcp", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "legacy-test", version: "1.0.0" } }
+    })
+  });
+  const response = await handleMcpRequest(request);
+  const body = await response.json();
+  assert.equal(body.result.protocolVersion, "2025-11-25");
 });
