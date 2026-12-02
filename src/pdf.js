@@ -38,7 +38,7 @@ function pageLines(items) {
         result += item.text;
         previous = item;
       }
-      return result.replace(/\\s+/g, " ").trim();
+      return result.replace(/\s+/g, " ").trim();
     })
     .filter(Boolean);
 }
@@ -91,10 +91,10 @@ export async function extractPdfText(file, onProgress = () => {}) {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
       const lines = pageLines(content.items);
-      let text = lines.join("\\n");
+      let text = lines.join("\n");
 
       // OCR only pages with no meaningful embedded text, preserving native PDF text where available.
-      if (text.replace(/\\s/g, "").length < 20) {
+      if (text.replace(/\s/g, "").length < 20) {
         if (!ocrWorker) {
           onProgress({ stage: "loading-ocr", page: pageNumber });
           ocrWorker = await createWorker("eng", 1, {
@@ -115,7 +115,7 @@ export async function extractPdfText(file, onProgress = () => {}) {
       }
 
       characterCount += text.length;
-      pages.push("Page " + pageNumber + "\\n" + text);
+      pages.push("Page " + pageNumber + "\n" + text);
       page.cleanup();
     }
   } finally {
@@ -127,7 +127,7 @@ export async function extractPdfText(file, onProgress = () => {}) {
     throw new Error("No readable text could be extracted, even with OCR. Try a clearer scan or a higher-resolution PDF.");
   }
   return {
-    text: pages.join("\\n"),
+    text: pages.join("\n"),
     pageCount: pages.length,
     characterCount,
     ocrPageCount,
