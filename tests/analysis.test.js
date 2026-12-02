@@ -130,3 +130,24 @@ test("retains the legacy initialize handshake", async () => {
   const body = await response.json();
   assert.equal(body.result.protocolVersion, "2025-11-25");
 });
+
+test("parses OCR table rows using separate money-out and money-in columns", () => {
+  const result = analyzeStatement([
+    "01 Nov 19\\tDEB\\tB & Q 1330\\t4.00\\t\\t",
+    "04 Nov 19\\tBGC\\tAA123456X DWP SP\\t\\t141.37\\t",
+    "06 Nov 19\\tDD\\tBT GROUP PLC 1234\\t41.00\\t\\t"
+  ].join("\\n"));
+  assert.equal(result.transactionCount, 3);
+  assert.deepEqual(result.transactions.map(tx => tx.date), [
+    "2019-11-01", "2019-11-04", "2019-11-06"
+  ]);
+  assert.deepEqual(result.transactions.map(tx => tx.amount), [-4, 141.37, -41]);
+  assert.equal(result.transactions[0].description, "B & Q 1330");
+  assert.equal(result.summary.credits, 141.37);
+  assert.equal(result.summary.debits, 45);
+});
+
+test("does not invent zero-value transactions when OCR misses both amount columns", () => {
+  const result = analyzeStatement("15 Dec 19\\tCPT\\tLINK TESCO HIGH ST\\t\\t\\t");
+  assert.equal(result.transactionCount, 0);
+});
