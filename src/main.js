@@ -30,7 +30,7 @@ function setFile(file) {
   selectedFile = file ?? null;
   analyzeButton.disabled = !selectedFile;
   if (!selectedFile) {
-    status.textContent = "Choose a selectable-text PDF to begin.";
+    status.textContent = "Choose a PDF to begin.";
     return;
   }
   if (selectedFile.size > 20 * 1024 * 1024) {
@@ -103,14 +103,33 @@ async function analyze() {
   analyzeButton.disabled = true;
   analyzeButton.textContent = "Reading PDF…";
   setError("");
-  status.textContent = "Reading statement in your browser. Nothing is being uploaded.";
+  status.textContent = "Reading statement locally in your browser. The PDF is not uploaded.";
   try {
-    const extracted = await extractPdfText(selectedFile);
-    status.textContent = extracted.pageCount + " page(s) read · " + extracted.characterCount.toLocaleString() + " characters extracted locally.";
+    const extracted = await extractPdfText(selectedFile, progress => {
+      if (progress.stage === "reading") {
+        status.textContent = "Reading page " + progress.page + " of " + progress.total + "…";
+      } else if (progress.stage === "loading-ocr") {
+        status.textContent = "Scanned page detected. Loading OCR engine…";
+      } else if (progress.stage === "ocr") {
+        status.textContent = "Recognizing text on scanned page " + progress.page + "…";
+      } else if (progress.stage === "ocr-progress") {
+        status.textContent = "OCR page " + progress.page + ": " + Math.round(progress.progress * 100) + "%";
+      }
+    });
+    status.textContent = extracted.pageCount + " page(s) read · " + extracted.characterCount.toLocaleString() +
+      " characters extracted locally" + (extracted.ocrPageCount ? " · OCR used on " + extracted.ocrPageCount + " page(s)" : " · native PDF text");
     analyzeButton.textContent = "Analyzing…";
     const result = analyzeStatement(extracted.text, { dateOrder: dateOrder.value });
+    if (extracted.ocrPageCount) {
+      result.notes = result.notes ?? [];
+      result.notes.push("OCR was used on " + extracted.ocrPageCount + " scanned page(s). Check every date, description and amount against the original statement before relying on the results.");
+    }
+    if (extracted.lowConfidencePages) {
+      result.notes = result.notes ?? [];
+      result.notes.push("OCR confidence was low on " + extracted.lowConfidencePages + " page(s). Some text may be inaccurate; verify these pages manually.");
+    }
     if (!result.transactionCount) {
-      setError("No transaction rows were identified. Check that the PDF contains selectable text and uses a supported statement layout.");
+      setError("Text was extracted, but no transaction rows were identified. Check the statement layout and review the original PDF.");
     }
     renderResult(result);
   } catch (error) {
