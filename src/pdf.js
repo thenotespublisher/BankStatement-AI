@@ -98,8 +98,8 @@ export async function extractPdfText(file, onProgress = () => {}) {
         if (!ocrWorker) {
           onProgress({ stage: "loading-ocr", page: pageNumber });
           ocrWorker = await createWorker("eng", 1, {
-            workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
-            corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.1",
+            workerPath: `${window.location.origin}/tesseract/worker.min.js`,
+            corePath: `${window.location.origin}/tesseract/core`,
             langPath: "https://tessdata.projectnaptha.com/4.0.0",
             logger: message => {
               if (message.status === "recognizing text") {
