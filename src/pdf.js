@@ -43,6 +43,93 @@ function pageLines(items) {
     .filter(Boolean);
 }
 
+// OCR text alone loses table columns. Rebuild each visual row from word
+// bounding boxes and emit six tab-separated cells for statement tables.
+function ocrTableRows(words, pageWidth) {
+  const clean = (words ?? []).filter(w =>
+    w.text?.trim() && w.bbox &&
+    Number.isFinite(w.bbox.x0) && Number.isFinite(w.bbox.x1) &&
+    Number.isFinite(w.bbox.y0) && Number.isFinite(w.bbox.y1)
+  ).map(w => ({
+    text: w.text.trim(),
+    x0: w.bbox.x0,
+    x1: w.bbox.x1,
+    y: (w.bbox.y0 + w.bbox.y1) / 2,
+    h: Math.max(1, w.bbox.y1 - w.bbox.y0),
+    confidence: Number(w.confidence ?? 0)
+  })).filter(w => w.confidence >= 15);
+
+  if (!clean.length || !pageWidth) return "";
+
+  const heights = clean.map(w => w.h).sort((a, b) => a - b);
+  const tolerance = Math.max(7, heights[Math.floor(heights.length / 2)] * 0.62);
+  const groups = [];
+  for (const word of clean.sort((a, b) => a.y - b.y || a.x0 - b.x0)) {
+    let group = groups.find(g => Math.abs(g.y - word.y) <= tolerance);
+    if (!group) {
+      group = { y: word.y, words: [] };
+      groups.push(group);
+    }
+    group.words.push(word);
+    group.y = group.words.reduce((sum, w) => sum + w.y, 0) / group.words.length;
+  }
+  groups.sort((a, b) => a.y - b.y);
+  for (const group of groups) group.words.sort((a, b) => a.x0 - b.x0);
+
+  const headerIndex = groups.findIndex(g => {
+    const s = g.words.map(w => w.text.toLowerCase()).join(" ");
+    return /date/.test(s) && /detail/.test(s) && /money/.test(s);
+  });
+  if (headerIndex < 0) return "";
+
+  const header = groups[headerIndex].words;
+  const center = w => (w.x0 + w.x1) / 2;
+  const find = re => header.find(w => re.test(w.text.toLowerCase()));
+  const date = find(/^date$/);
+  const type = find(/pymn|type/);
+  const details = find(/detail/);
+  const balance = find(/balance/);
+  const moneyWords = header.filter(w => /money/.test(w.text.toLowerCase()));
+  const outHeader = moneyWords.find(w => {
+    const i = header.indexOf(w);
+    return /out/.test((header[i + 1]?.text ?? "").toLowerCase()) || /out/.test(w.text.toLowerCase());
+  }) ?? moneyWords[0];
+  const inHeader = moneyWords.find(w => w !== outHeader &&
+    (/in/.test(w.text.toLowerCase()) || /in/.test((header[header.indexOf(w) + 1]?.text ?? "").toLowerCase()))
+  ) ?? moneyWords[1];
+
+  // Normalized fallbacks are for common six-column bank statement layouts
+  // when OCR misreads one of the column headings.
+  const anchors = [
+    date ? center(date) : pageWidth * 0.064,
+    type ? center(type) : pageWidth * 0.184,
+    details ? center(details) : pageWidth * 0.318,
+    outHeader ? center(outHeader) : pageWidth * 0.684,
+    inHeader ? center(inHeader) : pageWidth * 0.787,
+    balance ? center(balance) : pageWidth * 0.893
+  ];
+  for (let i = 1; i < anchors.length; i++) {
+    if (anchors[i] <= anchors[i - 1]) anchors[i] = pageWidth * [0, 0.184, 0.318, 0.684, 0.787, 0.893][i];
+  }
+  const cuts = anchors.slice(0, -1).map((x, i) => (x + anchors[i + 1]) / 2);
+
+  const output = [];
+  for (const group of groups.slice(headerIndex + 1)) {
+    const cells = ["", "", "", "", "", ""];
+    for (const word of group.words) {
+      const x = center(word);
+      let column = cuts.findIndex(cut => x < cut);
+      if (column < 0) column = 5;
+      cells[column] += (cells[column] ? " " : "") + word.text;
+    }
+    const first = cells[0].replace(/[^0-9A-Za-z/ -]/g, "").trim();
+    if (!/^\d{1,2}\s+[A-Za-z]{3,9}\s+\d{2,4}$/.test(first) &&
+        !/^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(first)) continue;
+    output.push(cells.join("\t"));
+  }
+  return output.join("\n");
+}
+
 async function recognizePage(page, worker, pageNumber, onProgress) {
   const viewport = page.getViewport({ scale: 2 });
   const canvas = document.createElement("canvas");
@@ -54,9 +141,11 @@ async function recognizePage(page, worker, pageNumber, onProgress) {
   onProgress({ stage: "ocr", page: pageNumber });
   try {
     const result = await worker.recognize(canvas);
+    const tableText = ocrTableRows(result.data.words, canvas.width);
     return {
-      text: result.data.text?.trim() ?? "",
-      confidence: Number(result.data.confidence ?? 0)
+      text: tableText || result.data.text?.trim() || "",
+      confidence: Number(result.data.confidence ?? 0),
+      structured: Boolean(tableText)
     };
   } finally {
     canvas.width = 0;
