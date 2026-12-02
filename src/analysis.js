@@ -123,6 +123,55 @@ export function analyzeStatement(input, options = {}) {
 
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const line = lines[lineIndex];
+
+    // OCR table rows are emitted as Date | Type | Details | Money out | Money in | Balance.
+    // Respect those columns instead of guessing from the last numeric tokens on the row.
+    if (line.includes("\\t")) {
+      const cells = line.split("\\t").map(cell => cell.trim());
+      if (cells.length >= 5) {
+        const [rawDateCell, paymentType, details, moneyOutCell, moneyInCell, balanceCell = ""] = cells;
+        const parsedDate = parseStatementDate(rawDateCell, dateOrder);
+        const moneyOut = parseAmount(moneyOutCell);
+        const moneyIn = parseAmount(moneyInCell);
+        const rowBalance = parseAmount(balanceCell);
+        if (moneyOut != null || moneyIn != null) {
+          const flags = [];
+          if (!parsedDate.valid) flags.push("Invalid or unsupported date");
+          if (parsedDate.ambiguous) flags.push("Date order is ambiguous");
+          if (moneyOut != null && moneyIn != null) flags.push("Debit and credit columns both contain values");
+          const description = cleanDescription(details);
+          if (description === "Unlabelled transaction") flags.push("Description needs review");
+          let amount;
+          let direction;
+          if (moneyOut != null && moneyIn != null) {
+            amount = Math.abs(moneyIn) - Math.abs(moneyOut);
+            direction = amount >= 0 ? "credit" : "debit";
+          } else if (moneyOut != null) {
+            amount = -Math.abs(moneyOut);
+            direction = "debit";
+          } else {
+            amount = Math.abs(moneyIn);
+            direction = "credit";
+          }
+          if (Math.abs(amount) < 0.000001) flags.push("Amount is zero; verify the original statement");
+          transactions.push({
+            date: parsedDate.iso,
+            rawDate: rawDateCell,
+            description,
+            paymentType,
+            amount: Number(amount.toFixed(2)),
+            direction,
+            balance: rowBalance == null ? null : Number(rowBalance.toFixed(2)),
+            category: categoryFor(description),
+            confidence: flags.length ? "low" : "medium",
+            flags,
+            sourceLine: lineIndex + 1
+          });
+        }
+      }
+      continue;
+    }
+
     const dateMatch = line.match(DATE_START);
     if (!dateMatch) {
       if (transactions.length && line.length < 160 && !parseNumericTokens(line).length && !/balance|statement|account|page/i.test(line)) {
