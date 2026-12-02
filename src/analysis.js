@@ -126,8 +126,8 @@ export function analyzeStatement(input, options = {}) {
 
     // OCR table rows are emitted as Date | Type | Details | Money out | Money in | Balance.
     // Respect those columns instead of guessing from the last numeric tokens on the row.
-    if (line.includes("\\t")) {
-      const cells = line.split("\\t").map(cell => cell.trim());
+    if (line.includes("\t")) {
+      const cells = line.split("\t").map(cell => cell.trim());
       if (cells.length >= 5) {
         const [rawDateCell, paymentType, details, moneyOutCell, moneyInCell, balanceCell = ""] = cells;
         const parsedDate = parseStatementDate(rawDateCell, dateOrder);
