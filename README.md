@@ -43,7 +43,7 @@ npm run build
 
 The repository is configured for **Cloudflare Workers with Static Assets**. It creates the separate Worker named:
 
-`bankstatement-ai-20261202`
+`bankstatement-ai`
 
 It does not change or delete any existing website, Worker, DNS record, or route.
 
@@ -53,7 +53,7 @@ Cloudflare Workers Builds can connect a GitHub repository and automatically buil
 
 1. In Cloudflare, open **Workers & Pages** → **Create application** → **GitHub**.
 2. Authorize the GitHub account if prompted and select `thenotespublisher/BankStatement-AI`.
-3. Use the Worker name **`bankstatement-ai-20261202`** (it must match `wrangler.jsonc`).
+3. Use the Worker name **`bankstatement-ai`** (it must match `wrangler.jsonc`).
 4. Set production branch `main`, root directory `/`, build command `npm run build`, and deploy command `npx wrangler deploy`.
 5. Save and deploy. Cloudflare will provide the separate `*.workers.dev` URL.
 6. The MCP endpoint is `https://YOUR-WORKER.workers.dev/mcp`; the browser app is served at the root URL.

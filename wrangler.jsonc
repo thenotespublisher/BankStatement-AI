@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bankstatement-ai-20261202",
+  "name": "bankstatement-ai",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-02",
   "workers_dev": true,
