@@ -111,7 +111,16 @@ function ocrTableRows(words, pageWidth) {
   for (let i = 1; i < anchors.length; i++) {
     if (anchors[i] <= anchors[i - 1]) anchors[i] = pageWidth * [0, 0.184, 0.318, 0.684, 0.787, 0.893][i];
   }
-  const cuts = anchors.slice(0, -1).map((x, i) => (x + anchors[i + 1]) / 2);
+  // Bank statements reserve a wide Details field. A midpoint between the
+  // Details and Money-out headings cuts through long merchant descriptions,
+  // so bias those boundaries toward the money columns.
+  const cuts = [
+    anchors[0] + (anchors[1] - anchors[0]) * 0.61,
+    anchors[1] + (anchors[2] - anchors[1]) * 0.41,
+    anchors[2] + (anchors[3] - anchors[2]) * 0.915,
+    anchors[3] + (anchors[4] - anchors[3]) * 0.645,
+    anchors[4] + (anchors[5] - anchors[4]) * 0.585
+  ];
 
   const output = [];
   for (const group of groups.slice(headerIndex + 1)) {
