@@ -1,4 +1,5 @@
-const DATE_START = /^\s*(\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{2,4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{2,4})\b/;
+const MONTH_NAME = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+const DATE_START = new RegExp("^\\s*(\\d{4}[/-]\\d{1,2}[/-]\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}|\\d{1,2}\\s+" + MONTH_NAME + "\\s+\\d{2,4}|" + MONTH_NAME + "\\s+\\d{1,2},?\\s+\\d{2,4})\\b", "i");
 const AMOUNT_PATTERN = /\(?-?(?:(?:MAD|USD|EUR|GBP|INR|CAD|AUD|AED)\s*)?(?:[$€£₹]\s*)?(?:\d{1,3}(?:[ ,.'’]\d{3})+|\d+)(?:[.,]\d{1,2})?\)?(?:\s*(?:CR|DR))?/gi;
 
 function validDate(year, month, day) {
@@ -29,9 +30,9 @@ export function parseStatementDate(raw, dateOrder = "DMY") {
     const order = a > 12 ? "DMY" : b > 12 ? "MDY" : dateOrder;
     if (order === "MDY") { month = a; day = b; }
     else { day = a; month = b; }
-  } else if ((match = value.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{2,4})$/))) {
+  } else if ((match = value.match(/^(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{2,4})$/i))) {
     day = Number(match[1]); month = monthNumber(match[2]); year = Number(match[3]);
-  } else if ((match = value.match(/^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{2,4})$/))) {
+  } else if ((match = value.match(/^(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(\d{2,4})$/i))) {
     month = monthNumber(match[1]); day = Number(match[2]); year = Number(match[3]);
   } else {
     return { iso: null, ambiguous: false, valid: false };
