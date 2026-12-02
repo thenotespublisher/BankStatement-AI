@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438",
-    "tesseract.js": "6.0.1"
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.1"
   },
   "devDependencies": {
     "vite": "^7.0.0",
