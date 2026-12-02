@@ -1,0 +1,24 @@
+{
+  "name": "bankstatement-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private-by-design bank statement analysis with a browser PDF workflow and stateless MCP tools.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "wrangler": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10151d" />
+    <meta name="description" content="Analyze bank statements privately in your browser. Extract transactions, review anomalies, reconcile balances and export CSV." />
+    <title>BankStatement AI — Private statement analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="BankStatement AI home">
+          <span class="brand-mark" aria-hidden="true">B</span>
+          <span>BankStatement <strong>AI</strong></span>
+        </a>
+        <div class="topbar-right"><span class="privacy-pill"><span></span> Private processing</span><a class="text-link" href="#how-it-works">How it works</a></div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="eyebrow"><span class="eyebrow-line"></span> FINANCIAL DOCUMENT INTELLIGENCE</div>
+          <h1>Make sense of<br /><span>every transaction.</span></h1>
+          <p class="hero-copy">Turn a bank statement PDF into clean, reviewable data. Check balances, spot duplicates and export a spreadsheet — without uploading your statement.</p>
+          <div class="hero-proof"><span><i class="check-icon">✓</i> PDF stays on your device</span><span><i class="check-icon">✓</i> No account required</span><span><i class="check-icon">✓</i> Review flags, not guesses</span></div>
+        </section>
+
+        <section class="workspace" aria-label="Statement analysis workspace">
+          <div class="section-heading">
+            <div><div class="step-label">01 / ADD A STATEMENT</div><h2>Start with your PDF</h2></div>
+            <span class="format-tag">PDF · Up to 20 MB</span>
+          </div>
+
+          <label class="dropzone" id="dropzone" for="pdf-input">
+            <input id="pdf-input" type="file" accept="application/pdf,.pdf" />
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <strong>Drop your bank statement here</strong>
+            <span class="drop-sub">or <span class="browse-link">browse files</span> on your device</span>
+            <span class="drop-foot">Your PDF is read locally in this browser. It is not sent to our server.</span>
+          </label>
+
+          <div class="controls-row">
+            <label class="control-label" for="date-order">Date format when ambiguous
+              <select id="date-order">
+                <option value="DMY" selected>DD / MM / YYYY</option>
+                <option value="MDY">MM / DD / YYYY</option>
+                <option value="YMD">YYYY / MM / DD</option>
+              </select>
+            </label>
+            <button id="analyze-btn" class="primary-btn" type="button" disabled>Analyze statement <span>→</span></button>
+          </div>
+          <div id="file-status" class="file-status" role="status" aria-live="polite">Choose a selectable-text PDF to begin.</div>
+          <div id="error" class="error-message" role="alert" hidden></div>
+        </section>
+
+        <section id="results" class="results-section" hidden aria-live="polite">
+          <div class="section-heading results-title">
+            <div><div class="step-label">02 / YOUR RESULTS</div><h2>Statement overview</h2></div>
+            <button id="download-btn" class="secondary-btn" type="button">↓ Export CSV</button>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card"><span>Transactions found</span><strong id="stat-count">0</strong><small>Rows detected</small></article>
+            <article class="stat-card"><span>Money in</span><strong id="stat-in">—</strong><small>Credits identified</small></article>
+            <article class="stat-card"><span>Money out</span><strong id="stat-out">—</strong><small>Debits identified</small></article>
+            <article class="stat-card"><span>Net movement</span><strong id="stat-net">—</strong><small>Credits less debits</small></article>
+          </div>
+
+          <div id="reconciliation" class="recon-card"></div>
+          <div id="review-notice" class="review-notice" hidden></div>
+
+          <div class="table-heading"><div><h3>Extracted transactions</h3><span id="table-subtitle">Review flagged rows against your original statement.</span></div><span id="review-count" class="review-count"></span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="numeric">Amount</th><th>Review</th></tr></thead>
+              <tbody id="transaction-rows"></tbody>
+            </table>
+          </div>
+          <p class="disclaimer">Automated extraction is a starting point, not verified accounting. Always compare results with the original bank statement. This tool does not provide financial advice.</p>
+        </section>
+
+        <section id="how-it-works" class="how-section">
+          <div class="step-label">DESIGNED FOR CLARITY</div>
+          <h2>Useful numbers.<br /><span>Visible uncertainty.</span></h2>
+          <div class="how-grid">
+            <article><span class="how-number">01</span><h3>Read locally</h3><p>PDF.js reads selectable text in your browser. Your original PDF is not uploaded or stored by this app.</p></article>
+            <article><span class="how-number">02</span><h3>Check the details</h3><p>Transactions are categorized and checked for duplicate-looking rows, unclear dates and balance differences.</p></article>
+            <article><span class="how-number">03</span><h3>Take your data</h3><p>Review the rows, then export a CSV you can open in Excel, Numbers or Google Sheets.</p></article>
+          </div>
+        </section>
+
+        <section class="limits-section">
+          <div class="limits-icon">i</div>
+          <div><strong>A note about scanned statements</strong><p>This version reads selectable PDF text. Image-only scans need OCR, which is not included yet. If a statement is scanned, the app will tell you rather than invent transaction data.</p></div>
+        </section>
+      </main>
+
+      <footer><a class="brand footer-brand" href="/"><span class="brand-mark">B</span><span>BankStatement <strong>AI</strong></span></a><span>Private by design. Built for careful review.</span></footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
