@@ -18,6 +18,7 @@ test("parses DMY and ISO dates and flags ambiguity", () => {
   assert.equal(parseStatementDate("04/05/2026", "DMY").iso, "2026-05-04");
   assert.equal(parseStatementDate("04/05/2026", "DMY").ambiguous, true);
   assert.equal(parseStatementDate("31/02/2026", "DMY").valid, false);
+  assert.equal(parseStatementDate("10 BGC 234", "DMY").valid, false);
 });
 
 test("extracts transactions and checks a closing balance", () => {
