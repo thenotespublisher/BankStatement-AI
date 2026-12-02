@@ -7,6 +7,7 @@ BankStatement AI is a browser-first bank statement assistant with a stateless MC
 ## What it does
 
 - Extracts selectable text from PDF statements **in the user's browser** using Mozilla PDF.js.
+- Uses browser-side Tesseract.js OCR on scanned/image-only pages, while keeping pages with native text on the faster PDF.js path.
 - Detects likely transaction rows, dates, amounts, debit/credit direction, and basic categories.
 - Flags ambiguous dates, rows with multiple money values, uncertain debit/credit direction, and duplicate-looking transactions for human review.
 - Checks opening/closing balance arithmetic when the statement contains those values and transaction signs are sufficiently clear.
@@ -18,8 +19,9 @@ BankStatement AI is a browser-first bank statement assistant with a stateless MC
 
 - The standalone website does not upload the PDF or extracted text to the BankStatement AI Worker. PDF extraction and analysis run in the browser.
 - The MCP `analyze_statement_text` tool processes text supplied by the connected client in memory for that request. It does not write statement data to a database or object store.
-- No user accounts, payment processing, persistent statement history, OCR, or bank-specific certified parsing are included in this first version.
-- Image-only/scanned PDFs are detected and reported as unsupported by this release; OCR is not silently simulated.
+- No user accounts, payment processing, persistent statement history, or bank-specific certified parsing are included in this first version.
+- OCR runs in the browser using the English language model. The OCR engine and language data are downloaded from trusted CDNs; statement page images are processed locally and are not uploaded by the app.
+- Image-only/scanned PDF pages are processed with OCR. OCR output is heuristic and must be checked carefully against the original statement, especially dates, descriptions, decimal separators and debit/credit signs.
 - The parser is heuristic. It is not accounting software, a bank feed, an audit opinion, or financial advice. Every extracted amount and reconciliation result must be checked against the original statement.
 - The parser deliberately flags uncertain rows rather than inventing missing financial data.
 
@@ -81,7 +83,7 @@ The website's PDF processing stays local. The MCP tools accept text supplied by 
 ```
 public/             browser UI assets
 src/analysis.js     shared heuristic transaction parser and CSV encoder
-src/pdf.js          browser-only PDF.js extraction
+src/pdf.js          browser-only PDF.js extraction and OCR fallback
 src/main.js         user interface
 src/worker.js       Cloudflare Worker routes and static assets
 src/mcp.js          MCP Streamable HTTP endpoint
